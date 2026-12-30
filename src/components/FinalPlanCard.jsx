@@ -73,10 +73,7 @@ ${agentStates.hotel_agent || "N/A"}
 
 ---
 
-## 🗓️ Itinerary
-${agentStates.itinerary_agent || "N/A"}
-
----
+${agentStates.itinerary_agent && !finalResponse.includes(agentStates.itinerary_agent) ? "## Draft itinerary\n" + agentStates.itinerary_agent + "\n\n---" : ""}
 
 ## 🧠 Final Travel Plan
 ${finalResponse}
@@ -129,7 +126,9 @@ ${finalResponse}
         {[
           ["Flight routes", agentStates.flight_agent],
           ["Hotels", agentStates.hotel_agent],
-          ["Draft itinerary", agentStates.itinerary_agent],
+          ...(!finalResponse.includes(agentStates.itinerary_agent)
+            ? [["Draft itinerary", agentStates.itinerary_agent]]
+            : []),
         ].map(([title, content]) => (
           <div key={title}>
             <h3>{title}</h3>

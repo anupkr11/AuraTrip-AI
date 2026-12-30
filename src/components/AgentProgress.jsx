@@ -6,7 +6,8 @@ export function AgentProgress({ agentStates, loading }) {
   return (
     <ol className="progress" aria-live="polite">
       {steps.map((name, i) => {
-        const running = loading && i === values.findIndex((v) => !v);
+        const running =
+          loading && !values[i] && (i < 2 || i === values.findIndex((v) => !v));
         return (
           <li key={name} className={values[i] || running ? "done" : ""}>
             {values[i] ? (

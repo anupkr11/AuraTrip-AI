@@ -153,6 +153,7 @@ export default function App() {
       const reader = response.body.getReader();
       const decoder = new TextDecoder("utf-8");
       let buffer = "";
+      let completed = false;
 
       while (true) {
         const { value, done } = await reader.read();
@@ -160,7 +161,13 @@ export default function App() {
           await reader.cancel();
           return;
         }
-        if (done) break;
+        if (done) {
+          if (!completed)
+            setPlanError(
+              "Connection interrupted. Check My trips before trying again.",
+            );
+          break;
+        }
 
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split("\n\n");
@@ -205,6 +212,7 @@ export default function App() {
                 setFinalResponse(state.finalResponse);
               }
             } else if (eventType === "complete") {
+              completed = true;
               const { finalState } = payload;
               setFinalResponse(finalState.finalResponse);
               setLlmCalls(finalState.llmCalls);
