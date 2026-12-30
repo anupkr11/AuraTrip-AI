@@ -20,6 +20,7 @@
     "react-markdown": "^9.0.3"
   },
   "devDependencies": {
+    "@types/react": "^18.3.33",
     "@vitejs/plugin-react": "^4.3.4",
     "cypress": "^15.20.1",
     "vite": "^6.1.0"
