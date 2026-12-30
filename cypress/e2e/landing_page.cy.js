@@ -7,7 +7,7 @@ describe("AuraTrip AI - Landing Page E2E Tests", () => {
 
   it("should render the Landing Page header, title, and CTA buttons", () => {
     cy.get(".navbar-logo").should("contain.text", "AuraTrip AI");
-    cy.get(".landing-badge").should("contain.text", "AUTONOMOUS MULTI-AGENT MERN AI SYSTEM");
+    cy.get(".landing-badge").should("contain.text", "Autonomous Multi-Agent MERN AI System");
     cy.get(".landing-title").should("contain.text", "Plan Your Dream Trip in Seconds");
     cy.get(".btn-hero-primary").should("be.visible").and("contain.text", "Launch AI Travel Planner");
   });

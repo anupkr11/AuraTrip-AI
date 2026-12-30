@@ -1,0 +1,19 @@
+name: Browser checks
+on: [push, pull_request]
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    env:
+      VITE_API_URL: http://127.0.0.1:5319
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: cypress-io/github-action@v6
+        with:
+          build: npm run build
+          start: npm run dev -- --host 127.0.0.1
+          wait-on: http://127.0.0.1:3000
+          config: baseUrl=http://127.0.0.1:3000
