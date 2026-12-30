@@ -1,59 +1,106 @@
 # AuraTrip AI
 
-[Open AuraTrip AI](https://aura-trip-ai.vercel.app/) · [Backend](https://github.com/anupkr11/AuraTrip-AI_Backend/tree/main) · [Synthetic expenses](public/pilot.csv) · [Pilot test](cypress/pilot.cy.js)
+[![Browser checks](https://github.com/anupkr11/AuraTrip-AI/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/anupkr11/AuraTrip-AI/actions/workflows/check.yml)
+[![API checks](https://github.com/anupkr11/AuraTrip-AI_Backend/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/anupkr11/AuraTrip-AI_Backend/actions/workflows/test.yml)
 
-![AuraTrip AI landing page with trip search and destination cards](docs/auratrip.jpg)
+**[Open the live planner](https://aura-trip-ai.vercel.app/)** · [Backend and API guide](https://github.com/anupkr11/AuraTrip-AI_Backend) · [Run locally](#run-locally) · [Sample expenses](public/pilot.csv)
 
-Start with a destination, dates and a budget. Your draft carries through sign-in. The planner streams flight, hotel and itinerary updates. Open **My trips** to revisit a saved trip and download its Markdown plan.
+AuraTrip turns a travel request into a timed itinerary with a budget for the whole group. A separate **Travel operations** workspace lets teams test spending rules against historical expenses and review exceptions.
 
-Travel teams can test spending limits against a synthetic expense file in **Travel operations** before enabling approvals.
+![AuraTrip AI showing the trip prompt and destination cards](docs/auratrip.jpg)
 
-## Try the pilot locally
+## Try a trip
 
-Use Node 22.15+ and check out the main branch of both repositories. Start the backend first with `npm ci` and `npm run pilot`. This starts an ephemeral MongoDB instance on first use. The API listens on loopback and needs no external credentials.
+Paste this into the [planner](https://aura-trip-ai.vercel.app/) and sign in. Your draft carries over.
 
-In this repository, run the following in PowerShell.
+> DEL to BOM for 3 days, 2 nights, 2 adults under INR 25000 total including return flights. Vegetarian food, architecture, no nightlife. Arrive 2pm, leave 5pm.
 
-```powershell
-npm ci
-$env:VITE_API_URL = "http://127.0.0.1:5319"
-npm run dev
-```
+One run of this prompt produced the following estimate for two travellers. Prices vary with each generation.
 
-Open http://localhost:3000, register a test account and select **Travel operations → Create workspace**.
+| Cost | Group estimate |
+| --- | ---: |
+| Day 1 · Arrival and evening walk | ₹5,800 |
+| Day 2 · South Mumbai | ₹7,500 |
+| Day 3 · Museum and departure | ₹4,000 |
+| Return flights for two | ₹12,000 |
+| **Trip total** | **₹29,300** |
+| **Over the ₹25,000 budget** | **₹4,300** |
 
-1. Open **Shadow pilot** and load the sample CSV. Check the mappings and run evaluation. One malformed row is isolated. Delhi exceeds the trip threshold despite meeting the hotel cap. Download the JSON report to inspect individual decisions.
-2. Under **Policy**, attach a searchable PDF or TXT file, review the extracted pages and enter the approved limits. Publish automated mode. The default cap is ₹3,000 per night and the review threshold is ₹25,000.
-3. Request two nights in Pune at ₹2,800 plus ₹12,000 transport. Simulate an overnight delay to see the approved ₹17,600 trip reopen at ₹20,400.
-4. Add a second registered user as a manager. Review the proposal from that account and check **Activity**. Publishing shadow mode pauses trip writes.
+The checkout day carries no room charge. The plan reserves time before the 5 pm departure and shows a daily spending target after airfare and lodging. If a cheaper attempt still exceeds the cap, the planner shows the shortfall.
 
-## How it works
+### What you can change
+
+- **Currency** defaults to INR. Select USD, EUR, GBP, JPY, AUD, CAD, SGD, THB or CHF before planning or on a saved itinerary. The browser remembers your choice. Recognized prices and Markdown downloads use dated ECB reference rates. Unlabelled or unsupported amounts retain their original units.
+- **My trips** reopens saved itineraries without another generation. Expand planning details for flight records and hotel search results.
+- **Travel preferences** can include arrival and departure times, diet, interests and activities to avoid. Use an airport pair such as `DEL to BOM` for route lookup.
+
+## How a plan is built
 
 ```mermaid
-flowchart LR
-  A[CSV] --> B[Review column mapping]
-  B --> C[Replay rules]
-  C --> D[Agreement and exceptions]
-  E[Policy document] --> F[Page search]
-  G[Owner confirms limits] --> C
-  G --> H[Trip request]
-  H --> I{Eligible for auto approval?}
-  I -->|Yes| J[Approved]
-  I -->|No| K[Independent review]
-  J -->|Delay simulation| K
-  K --> L[Decision with reason]
+flowchart TD
+    A[Trip prompt and currency] --> B[Express API]
+    B --> C[Flight route lookup]
+    B --> D[Hotel search]
+    C --> E[Structured itinerary]
+    D --> E
+    E --> F[Check constraints and calculate group costs]
+    F --> G[Stream the plan to React]
+    F --> H[Save to MongoDB]
 ```
 
-The browser extracts text from PDFs and sends pages to the workspace when published. Keyword retrieval works offline from AI services. With explicit backend opt-in, Groq can suggest mappings from CSV headers or answer from selected policy excerpts. Confirm decisions against the source. Only numeric rules determine approval eligibility.
+The backend runs flight and hotel searches in parallel through LangGraph. Groq drafts the schedule and cost items. Application code validates the draft, converts local estimates and sums the daily amounts. A single retry can repair an incomplete plan or look for a cheaper option. React displays progress over server-sent events.
 
-The separate personal planner streams flight, hotel, itinerary and synthesis updates over SSE and supports Markdown downloads. Use airport codes like DEL to BOM for route lookup. Provider credentials belong on the backend.
+**Planning limits.** Routes, prices and times are indicative. Confirm fares, opening hours, availability and transfer times before booking. AuraTrip does not purchase tickets or reserve rooms.
 
-## Verification and limits
+## Try the team workflow
 
-- `npm run build` builds the app. `npm run cy:run` runs browser specs against the local Vite server. Use the loopback API URL above for tests.
-- For the integrated test with the disposable API running, use `npx cypress run --config "specPattern=cypress/pilot.cy.js"` on a local test environment only.
-- This is a simulated deployment. It does not book travel, send notifications or monitor live incidents. Historical agreement measures deterministic policy decisions. Hotel excess represents potential cost reduction, not realized savings.
-- The pilot is bounded to 500 trips per organization. Use synthetic records. See the [API runbook](https://github.com/anupkr11/AuraTrip-AI_Backend/blob/main/README.md) for data boundaries and persistent deployment settings.
+Use synthetic records for this pilot. Team spending rules always use whole Indian rupees and are independent of the personal currency selector.
+
+1. Create a workspace under **Travel operations**. Open **Shadow pilot**, load the [sample CSV](public/pilot.csv), review column mappings and run the evaluation.
+2. With the default limits, five of six rows are valid. Mumbai exceeds the nightly cap. Delhi exceeds the trip threshold. Jaipur has a missing rate. The report agrees with four of five comparable historical decisions.
+3. Under **Policy**, review the text extracted from a searchable PDF or TXT file. Confirm the numeric limits manually. Publish automated mode with a ₹3,000 nightly cap and a ₹25,000 review threshold.
+4. Request two nights in Pune at ₹2,800 per night plus ₹12,000 transport. Simulate an overnight delay. The ₹17,600 approval reopens for review at ₹20,400.
+5. Assign a second registered user as manager. Review the revised trip from that account and inspect **Activity**. Switch to shadow mode to pause trip changes.
+
+Policy search works with keywords. Optional AI answers and column suggestions require [server configuration](https://github.com/anupkr11/AuraTrip-AI_Backend#configuration). Only the published rules and authorized reviewers determine approvals.
+
+## Run locally
+
+Use Node.js 22.15 or newer and npm. Start the disposable backend in one terminal.
+
+```sh
+git clone https://github.com/anupkr11/AuraTrip-AI_Backend.git
+cd AuraTrip-AI_Backend
+npm ci
+npm run pilot
+```
+
+In a second terminal, start the React and Vite app.
+
+```sh
+git clone https://github.com/anupkr11/AuraTrip-AI.git
+cd AuraTrip-AI
+npm ci
+```
+
+Create `.env.local` in the frontend root with the following line. Without this setting the frontend targets the hosted API.
+
+```dotenv
+VITE_API_URL=http://127.0.0.1:5319
+```
+
+Run `npm run dev`, open [localhost:3000](http://localhost:3000) and register a test account. The pilot downloads a MongoDB binary on first use, discards data on shutdown and disables live AI, flight and hotel calls. For generated itineraries, follow the [persistent API setup](https://github.com/anupkr11/AuraTrip-AI_Backend#configuration) and point `VITE_API_URL` at that server instead.
+
+## Verification
+
+| Command | Coverage |
+| --- | --- |
+| `node --test test/money.test.js` | Currency parsing, ranges and unavailable rates |
+| `npm run build` | Production bundle |
+| `npm run cy:run` | Browser workflows against the running frontend |
+| `npx cypress run --config "specPattern=cypress/pilot.cy.js"` | [Full local pilot](cypress/pilot.cy.js) with the disposable API running |
+
+[Browser tests](cypress/e2e) cover sign-in, mobile navigation, saved trips, currency changes and travel operations. [GitHub Actions](.github/workflows/check.yml) runs the currency tests and tests the production build.
 
 ## Visual assets
 
