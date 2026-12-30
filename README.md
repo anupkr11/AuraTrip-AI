@@ -1,175 +1,52 @@
-# ✈️ AuraTrip AI — Autonomous Multi-Agent Travel Planner
+# AuraTrip AI
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-aura--trip--ai.vercel.app-3a7bd5?style=for-the-badge&logo=vercel)](https://aura-trip-ai.vercel.app/)
-[![Backend API](https://img.shields.io/badge/Backend%20API-Render-2ecc71?style=for-the-badge&logo=render)](https://auratrip-ai-backend.onrender.com/health)
-[![Stack](https://img.shields.io/badge/Stack-MERN%20%2B%20Groq%20%2B%20LangGraph-7ab8f5?style=for-the-badge)](https://aura-trip-ai.vercel.app/)
+**Trip planning and corporate travel review** · [Backend](https://github.com/anupkr11/AuraTrip-AI_Backend/tree/feature/travel-ops) · [Synthetic expenses](public/pilot.csv) · [Pilot test](cypress/pilot.cy.js)
 
-**AuraTrip AI** is a state-of-the-art, full-stack MERN travel planning platform that replaces hours of tedious search with autonomous multi-agent AI orchestration. By coordinating 4 specialized AI agents in real-time, AuraTrip AI converts plain-text travel prompts into detailed, downloadable itineraries backed by live flight data, real-time hotel web searches, and cloud persistence.
+What would happen if a travel team applied a new hotel cap to last month's requests? AuraTrip lets a reviewer run that experiment before enabling approvals. The operations pilot uses synthetic data. The original personal planner remains available in the same app.
 
----
+## Try the pilot locally
 
-## 🌐 Live Deployments
+Use Node 22.15+ and check out the feature/travel-ops branch of both repositories. Start the backend first with `npm ci` and `npm run pilot`. This starts an ephemeral MongoDB instance on first use. The API listens on loopback and needs no external credentials.
 
-- 📱 **Frontend Web Application (Vercel):** [https://aura-trip-ai.vercel.app/](https://aura-trip-ai.vercel.app/)
-- ⚡ **Backend REST & SSE API (Render):** [https://auratrip-ai-backend.onrender.com/](https://auratrip-ai-backend.onrender.com/)
+In this repository, run the following in PowerShell.
 
----
+```powershell
+npm ci
+$env:VITE_API_URL = "http://127.0.0.1:5319"
+npm run dev
+```
 
-## 🤖 Multi-Agent Pipeline Architecture
+Open http://localhost:3000, register a test account and select **Travel operations → Create workspace**.
 
-Unlike traditional single-prompt chatbots, AuraTrip AI uses an agentic graph workflow where specialized agents execute sequentially to gather data and synthesize trip plans:
+1. Open **Shadow pilot** and load the sample CSV. Check the mappings and run evaluation. One malformed row is isolated. Delhi exceeds the trip threshold despite meeting the hotel cap. Download the JSON report to inspect individual decisions.
+2. Under **Policy**, attach a searchable PDF or TXT file, review the extracted pages and enter the approved limits. Publish automated mode. The default cap is ₹3,000 per night and the review threshold is ₹25,000.
+3. Request two nights in Pune at ₹2,800 plus ₹12,000 transport. Simulate an overnight delay to see the approved ₹17,600 trip reopen at ₹20,400.
+4. Add a second registered user as a manager. Review the proposal from that account and check **Activity**. Publishing shadow mode pauses trip writes.
+
+## How it works
 
 ```mermaid
-graph TD
-    User([👤 User Prompt]) --> FlightAgent[✈️ 1. Flight Search Agent]
-    FlightAgent -->|AviationStack API| HotelAgent[🏨 2. Hotel Search Agent]
-    HotelAgent -->|Tavily Web AI| ItineraryAgent[🗓️ 3. Itinerary Planner Agent]
-    ItineraryAgent -->|Groq LLaMA 3.3 70B| FinalAgent[🧠 4. Final Synthesis Agent]
-    FinalAgent -->|Server-Sent Events Stream| ReactUI[💻 React Glassmorphic UI]
-    FinalAgent -->|Persist History| MongoDB[(🍃 MongoDB Atlas `chats`)]
+flowchart LR
+  A[CSV] --> B[Review column mapping]
+  B --> C[Replay rules]
+  C --> D[Agreement and exceptions]
+  E[Policy document] --> F[Page search]
+  G[Owner confirms limits] --> C
+  G --> H[Trip request]
+  H --> I{Eligible for auto approval?}
+  I -->|Yes| J[Approved]
+  I -->|No| K[Independent review]
+  J -->|Delay simulation| K
+  K --> L[Decision with reason]
 ```
 
-### Agent Roles:
-1. **✈️ Flight Search Agent:** Queries live flight routes, departure/arrival schedules, and carrier options via the **AviationStack REST API**.
-2. **🏨 Hotel Search Agent:** Scours top-rated luxury & boutique hotel accommodations matching user budget using **Tavily AI Search**.
-3. **🗓️ Itinerary Planner Agent:** Crafts personalized day-by-day travel itineraries, local dining recommendations, and sightseeing schedules powered by **Groq LLaMA 3.3 70B** (`llama-3.3-70b-versatile`).
-4. **🧠 Final Synthesis Agent:** Blends flight details, hotel options, and daily schedules into a cohesive, downloadable travel plan.
+The browser extracts text from PDFs and sends pages to the workspace when published. Keyword retrieval works offline from AI services. With explicit backend opt-in, Groq can suggest mappings from CSV headers or answer from selected policy excerpts. Confirm decisions against the source. Only numeric rules determine approval eligibility.
 
----
+The separate personal planner streams flight, hotel, itinerary and synthesis updates over SSE and supports Markdown downloads. Use airport codes like DEL to BOM for route lookup. Provider credentials belong on the backend.
 
-## 🌟 Key Features
+## Verification and limits
 
-- **⚡ Sub-Second AI Generation:** Harnesses Groq's high-speed LPU infrastructure running Meta's LLaMA 3.3 70B model.
-- **📡 Real-Time SSE Streaming:** Live Server-Sent Events (SSE) stream agent progress updates to the React UI as each node completes.
-- **🔐 User Auth & Workspace:** JWT token authentication allowing users to sign up, log in, and manage their saved travel history securely.
-- **🍃 MongoDB Cloud Memory:** Every generated trip plan is saved under the user's account in MongoDB Atlas (`chats` collection).
-- **📥 One-Click Export:** Download any generated plan directly as a clean Markdown (`.md`) file for offline travel.
-- **🎨 Glassmorphic Dark UI:** Built with React 18, Vite, and modern CSS featuring responsive layouts, glowing micro-animations, and dynamic status badges.
-
----
-
-## 🛠️ Tech Stack
-
-| Component | Technology / Service | Description |
-| :--- | :--- | :--- |
-| **Frontend** | React 18, Vite, Tailwind/CSS | Glassmorphic SPA hosted on **Vercel** |
-| **Backend API** | Node.js, Express.js | REST & SSE API hosted on **Render** |
-| **AI LLM** | Groq LLaMA 3.3 70B | Ultra-fast LLM inference via `groq-sdk` |
-| **Agent Framework**| `@langchain/langgraph` | Multi-agent state graph pipeline |
-| **Database** | MongoDB Atlas (Mongoose) | Persistent user sessions (`users`) & trip chats (`chats`) |
-| **Flight API** | AviationStack API | Real-time aviation flight data |
-| **Search API** | Tavily Web Search API | High-accuracy web search for hotel stays |
-
----
-
-## 📂 Project Structure
-
-```
-.
-├── backend/
-│   ├── src/
-│   │   ├── config/          # MongoDB connection (db.js)
-│   │   ├── models/          # Mongoose schemas (User.js, TripPlan.js)
-│   │   ├── middleware/      # JWT auth middleware (authMiddleware.js)
-│   │   ├── tools/           # AviationStack (flightTool.js) & Tavily (tavilyTool.js)
-│   │   ├── agents/          # Flight, Hotel, Itinerary, and Final agent modules
-│   │   ├── graph/           # Multi-agent state graph execution pipeline
-│   │   ├── controllers/     # Trip planning, SSE stream, & Auth controllers
-│   │   ├── routes/          # Express API routes (/api/auth, /api/plan-trip)
-│   │   └── server.js        # Main Express server entry point
-│   ├── .env                 # Backend keys & database URI
-│   └── package.json
-├── frontend/
-│   ├── src/
-│   │   ├── components/      # React UI components (LandingPage, Navbar, AuthModal, etc.)
-│   │   ├── config.js        # API Base URL pointing to Render backend
-│   │   ├── App.jsx          # App layout & stream management
-│   │   ├── index.css        # Glassmorphic dark design system styles
-│   │   └── main.jsx
-│   ├── .env                 # VITE_API_URL configuration
-│   ├── vite.config.js
-│   └── package.json
-└── README.md
-```
-
----
-
-## 🚀 Local Development Setup
-
-### Prerequisites
-- **Node.js:** v18+ or v22+
-- **MongoDB:** Local MongoDB instance or MongoDB Atlas Connection String
-- **API Keys:** Groq API Key, Tavily API Key, AviationStack API Key
-
-### 1. Clone Repository & Setup Backend
-
-```bash
-# Navigate to backend directory
-cd backend
-
-# Install dependencies
-npm install
-```
-
-Create a `.env` file inside `backend/.env`:
-
-```env
-PORT=5000
-MONGODB_URI=mongodb+srv://<user>:<password>@cluster.mongodb.net/AI-Travel-Planner?retryWrites=true&w=majority
-GROQ_API_KEY=your_groq_api_key
-TAVILY_API_KEY=your_tavily_api_key
-AVIATIONSTACK_API_KEY=your_aviationstack_api_key
-JWT_SECRET=your_jwt_secret_key
-```
-
-Start the backend server:
-
-```bash
-npm run dev
-# Backend API will start on http://localhost:5000
-```
-
-### 2. Setup Frontend
-
-Open a new terminal window:
-
-```bash
-# Navigate to frontend directory
-cd frontend
-
-# Install dependencies
-npm install
-```
-
-Create a `.env` file inside `frontend/.env`:
-
-```env
-VITE_API_URL=https://auratrip-ai-backend.onrender.com
-```
-
-Start the frontend development server:
-
-```bash
-npm run dev
-# React App will launch on http://localhost:3000
-```
-
----
-
-## 🔌 API Documentation
-
-| Method | Endpoint | Description | Auth Required |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/health` | Server health status check | No |
-| `POST` | `/api/auth/register` | Register new user account | No |
-| `POST` | `/api/auth/login` | Authenticate user & receive JWT token | No |
-| `GET` | `/api/auth/me` | Get current logged-in user profile | Yes (Bearer Token) |
-| `POST` | `/api/plan-trip` | Generate complete trip plan (JSON response) | Optional |
-| `POST` | `/api/plan-trip/stream` | Stream agent execution progress via SSE | Optional |
-| `GET` | `/api/history?userId=<username>` | Fetch saved travel plans for user | Optional |
-
----
-
-## 📜 License & Acknowledgments
-
-This project is open-source under the MIT License. Special thanks to the teams behind **Groq**, **LangGraph**, **Tavily**, **AviationStack**, and **MongoDB Atlas** for their tools.
+- `npm run build` builds the app. `npm run cy:run` runs browser specs against the local Vite server. Use the loopback API URL above for tests.
+- For the integrated test with the disposable API running, use `npx cypress run --config "specPattern=cypress/pilot.cy.js"` on a local test environment only.
+- This is a simulated deployment. It does not book travel, send notifications or monitor live incidents. Historical agreement measures deterministic policy decisions. Hotel excess represents potential cost reduction, not realized savings.
+- The pilot is bounded to 500 trips per organization. Use synthetic records. See the [API runbook](https://github.com/anupkr11/AuraTrip-AI_Backend/blob/feature/travel-ops/README.md) for data boundaries and persistent deployment settings.
