@@ -13,6 +13,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: node --test test/money.test.js
       - run: npm run build
       - name: Test the production build
         run: |

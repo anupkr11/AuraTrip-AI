@@ -1,3 +1,4 @@
+import { preference } from "./money";
 import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "./config";
 import { Navbar } from "./components/Navbar";
@@ -14,6 +15,12 @@ import Operations from "./ops/Operations";
 
 export default function App() {
   const [teamLogin, setTeamLogin] = useState(false);
+  const [currency, setCurrency] = useState(preference);
+  const [sourceCurrency, setSourceCurrency] = useState(null);
+  function onCurrency(value) {
+    setCurrency(value);
+    localStorage.setItem("auratrip.currency", value);
+  }
   const [planQuery, setPlanQuery] = useState("");
   const [ops, setOps] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
@@ -112,6 +119,7 @@ export default function App() {
     const active = () => token === localStorage.getItem("travel_user_token");
     setLoading(true);
     setPlanQuery(query);
+    setSourceCurrency(currency);
     setIsFinished(false);
     setFinalResponse("");
     setLlmCalls(0);
@@ -129,7 +137,7 @@ export default function App() {
       const response = await fetch(`${API_BASE_URL}/api/plan-trip/stream`, {
         method: "POST",
         headers,
-        body: JSON.stringify({ userQuery: query }),
+        body: JSON.stringify({ userQuery: query, currency }),
       });
 
       if (!active()) return;
@@ -215,7 +223,7 @@ export default function App() {
         const res = await fetch(`${API_BASE_URL}/api/plan-trip`, {
           method: "POST",
           headers,
-          body: JSON.stringify({ userQuery: query }),
+          body: JSON.stringify({ userQuery: query, currency }),
         });
         const data = await res.json();
         if (!active()) return;
@@ -250,6 +258,7 @@ export default function App() {
 
   function openTrip(t) {
     setQuery(t?.userQuery || "");
+    setSourceCurrency(t?.currency);
     setPlanQuery(t?.userQuery || "");
     setPlanError("");
     setIsFinished(!!t);
@@ -296,7 +305,12 @@ export default function App() {
       />
 
       {!currentUser ? (
-        <LandingPage query={query} setQuery={setQuery} onOpenAuth={login} />
+        <LandingPage
+          currency={currency}
+          query={query}
+          setQuery={setQuery}
+          onOpenAuth={login}
+        />
       ) : ops ? (
         <Operations user={currentUser} />
       ) : (
@@ -305,6 +319,8 @@ export default function App() {
           <main className="main-content">
             <Hero />
             <TripForm
+              currency={currency}
+              onCurrency={onCurrency}
               query={query}
               setQuery={setQuery}
               onGenerate={handleGenerate}
@@ -315,6 +331,10 @@ export default function App() {
               <>
                 <AgentProgress agentStates={agentStates} loading={loading} />
                 <FinalPlanCard
+                  key={planQuery}
+                  currency={currency}
+                  original={sourceCurrency}
+                  onCurrency={onCurrency}
                   finalResponse={finalResponse}
                   query={planQuery}
                   userId={userId}

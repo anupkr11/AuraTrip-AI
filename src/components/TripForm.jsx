@@ -1,9 +1,24 @@
+import { Currency } from "./Currency";
 import React from "react";
 import { Sparkles, LoaderCircle } from "lucide-react";
-export function TripForm({ query, setQuery, onGenerate, loading }) {
+export function TripForm({
+  query,
+  setQuery,
+  onGenerate,
+  loading,
+  currency,
+  onCurrency,
+}) {
   return (
     <section className="input-card">
-      <label htmlFor="trip">Describe your trip</label>
+      <div className="money-row">
+        <label htmlFor="trip">Describe your trip</label>
+        <Currency
+          currency={currency}
+          onCurrency={onCurrency}
+          disabled={loading}
+        />
+      </div>
       <textarea
         className="query-textarea"
         id="trip"
@@ -11,11 +26,17 @@ export function TripForm({ query, setQuery, onGenerate, loading }) {
         value={query}
         disabled={loading}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="DEL to BOM for 3 days, ₹25,000 for two. We love street food and architecture."
+        placeholder={
+          currency === "INR"
+            ? "DEL to BOM for 3 days, ₹25,000 for two. We love street food and architecture."
+            : "Paris for 5 days, two adults. Include a budget in " +
+              currency +
+              "."
+        }
       />
       <div className="quick-pills">
         {[
-          "7-day Japan under ₹2L",
+          currency === "INR" ? "7-day Japan under ₹2L" : "7 days in Japan",
           "Paris trip for 5 days",
           "Dubai weekend trip",
         ].map((q) => (

@@ -33,7 +33,7 @@ const steps = [
     "Revisit past trips or download your itinerary as a Markdown file.",
   ],
 ];
-export function LandingPage({ onOpenAuth, query, setQuery }) {
+export function LandingPage({ onOpenAuth, query, setQuery, currency }) {
   const [index, change] = useState(0);
   const slide = slides[index];
   function start(prompt = query) {
@@ -73,7 +73,11 @@ export function LandingPage({ onOpenAuth, query, setQuery }) {
               value={query}
               aria-label="Describe your trip"
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="5 days in Bali under ₹80,000"
+              placeholder={
+                currency === "INR"
+                  ? "5 days in Bali under ₹80,000"
+                  : "5 days in Bali, costs in " + currency
+              }
               maxLength={2000}
             />
             <button className="primary btn-hero-primary">
