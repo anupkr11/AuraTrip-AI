@@ -15,8 +15,8 @@ describe("AuraTrip AI - Workspace & Trip Planner E2E Tests", () => {
 
   it("should render the workspace, sidebar, quick destinations, and trip form", () => {
     cy.get(".sidebar").should("be.visible");
-    cy.get(".sidebar-input").should("have.value", "Anup_user");
-    cy.get(".hero-title").should("contain.text", "AI Travel Booking System");
+    cy.get(".sidebar").should("contain.text", "My trips");
+    cy.get(".hero-title").should("contain.text", "Plan your next trip");
     cy.get(".dest-row").should("exist");
     cy.get(".query-textarea").should("exist");
     cy.get(".btn-generate").should("be.visible");

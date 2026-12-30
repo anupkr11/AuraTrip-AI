@@ -1,12 +1,16 @@
 # AuraTrip AI
 
-**Trip planning and corporate travel review** · [Backend](https://github.com/anupkr11/AuraTrip-AI_Backend/tree/feature/travel-ops) · [Synthetic expenses](public/pilot.csv) · [Pilot test](cypress/pilot.cy.js)
+[Open AuraTrip AI](https://aura-trip-ai.vercel.app/) · [Backend](https://github.com/anupkr11/AuraTrip-AI_Backend/tree/main) · [Synthetic expenses](public/pilot.csv) · [Pilot test](cypress/pilot.cy.js)
 
-What would happen if a travel team applied a new hotel cap to last month's requests? AuraTrip lets a reviewer run that experiment before enabling approvals. The operations pilot uses synthetic data. The original personal planner remains available in the same app.
+![AuraTrip AI landing page with trip search and destination cards](docs/auratrip.jpg)
+
+Start with a destination, dates and a budget. Your draft carries through sign-in. The planner streams flight, hotel and itinerary updates. Open **My trips** to revisit a saved trip and download its Markdown plan.
+
+Travel teams can test spending limits against a synthetic expense file in **Travel operations** before enabling approvals.
 
 ## Try the pilot locally
 
-Use Node 22.15+ and check out the feature/travel-ops branch of both repositories. Start the backend first with `npm ci` and `npm run pilot`. This starts an ephemeral MongoDB instance on first use. The API listens on loopback and needs no external credentials.
+Use Node 22.15+ and check out the main branch of both repositories. Start the backend first with `npm ci` and `npm run pilot`. This starts an ephemeral MongoDB instance on first use. The API listens on loopback and needs no external credentials.
 
 In this repository, run the following in PowerShell.
 
@@ -49,4 +53,8 @@ The separate personal planner streams flight, hotel, itinerary and synthesis upd
 - `npm run build` builds the app. `npm run cy:run` runs browser specs against the local Vite server. Use the loopback API URL above for tests.
 - For the integrated test with the disposable API running, use `npx cypress run --config "specPattern=cypress/pilot.cy.js"` on a local test environment only.
 - This is a simulated deployment. It does not book travel, send notifications or monitor live incidents. Historical agreement measures deterministic policy decisions. Hotel excess represents potential cost reduction, not realized savings.
-- The pilot is bounded to 500 trips per organization. Use synthetic records. See the [API runbook](https://github.com/anupkr11/AuraTrip-AI_Backend/blob/feature/travel-ops/README.md) for data boundaries and persistent deployment settings.
+- The pilot is bounded to 500 trips per organization. Use synthetic records. See the [API runbook](https://github.com/anupkr11/AuraTrip-AI_Backend/blob/main/README.md) for data boundaries and persistent deployment settings.
+
+## Visual assets
+
+The Positano panorama is an AI-generated illustration. The destination cards use the existing Unsplash photos for [Tokyo](https://images.unsplash.com/photo-1540959733332-eab4deabeeaf), [Paris](https://images.unsplash.com/photo-1502602898657-3e91760cbb34), [Rome](https://images.unsplash.com/photo-1552832230-c0197dd311b5), [Bangkok](https://images.unsplash.com/photo-1508009603885-50cf7c579365) and [Dubai](https://images.unsplash.com/photo-1512453979798-5ea266f8880c). Fraunces and Manrope are served locally via Fontsource.

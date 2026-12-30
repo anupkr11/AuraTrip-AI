@@ -12,12 +12,15 @@
     "test:e2e": "cypress run"
   },
   "dependencies": {
+    "@fontsource-variable/fraunces": "^6.0.2",
+    "@fontsource-variable/manrope": "^6.0.0",
     "lucide-react": "^0.475.0",
     "papaparse": "^5.7.2",
     "pdfjs-dist": "^5.4.624",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-markdown": "^9.0.3"
+    "react-markdown": "^9.0.3",
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@types/react": "^18.3.33",

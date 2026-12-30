@@ -1,62 +1,39 @@
 import React from "react";
-
-export function Sidebar({ userId, history }) {
-  const techStack = [
-    "🔗 LangGraph JS",
-    "🧠 Groq · GPT-OSS 20B",
-    "🍃 MongoDB / Express",
-    "⚛️ React.js (Vite)",
-    "🔍 Tavily Search",
-    "✈️ AviationStack"
-  ];
-
-  const agentPipeline = [
-    "① Flight Agent",
-    "② Hotel Agent",
-    "③ Itinerary Agent",
-    "④ Final Agent"
-  ];
-
+import { Bookmark, Plus, ChevronRight } from "lucide-react";
+export function Sidebar({ history, openTrip, loading }) {
   return (
-    <aside className="sidebar">
-      <div className="sidebar-title">
-        <span>🌍 AI Travel Planner</span>
+    <aside id="saved-trips" className="sidebar">
+      <div className="heading">
+        <h2>
+          <Bookmark /> My trips
+        </h2>
+        <button
+          disabled={loading}
+          onClick={() => openTrip(null)}
+          title="New trip"
+          aria-label="New trip"
+        >
+          <Plus />
+        </button>
       </div>
-
-      <hr style={{ borderColor: "#141f30" }} />
-
-      <div>
-        <div className="sidebar-section-title">👤 User Session ID</div>
-        <input
-          type="text"
-          className="sidebar-input"
-          value={userId}
-          readOnly
-          placeholder="e.g. Anup_user"
-        />
-      </div>
-
-      <div>
-        <div className="sidebar-section-title">Powered by (MERN Stack)</div>
-        {techStack.map((tech, idx) => (
-          <div key={idx} className="sidebar-chip">{tech}</div>
-        ))}
-      </div>
-
-      <div>
-        <div className="sidebar-section-title">Agent Pipeline</div>
-        {agentPipeline.map((step, idx) => (
-          <div key={idx} className="sidebar-chip">{step}</div>
-        ))}
-      </div>
-
-      {history && history.length > 0 && (
-        <div>
-          <div className="sidebar-section-title">📜 Travel History</div>
-          {history.slice(0, 5).map((item, idx) => (
-            <div key={idx} className="sidebar-chip" style={{ fontSize: "0.78rem" }}>
-              {item.userQuery.length > 25 ? item.userQuery.slice(0, 25) + "..." : item.userQuery}
-            </div>
+      {!history.length ? (
+        <p>Your saved itineraries will appear here.</p>
+      ) : (
+        <div className="saved">
+          {history.map((t) => (
+            <button disabled={loading} onClick={() => openTrip(t)} key={t._id}>
+              <span>
+                {t.userQuery}
+                <small>
+                  {new Date(t.createdAt).toLocaleDateString("en-GB", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </small>
+              </span>
+              <ChevronRight />
+            </button>
           ))}
         </div>
       )}

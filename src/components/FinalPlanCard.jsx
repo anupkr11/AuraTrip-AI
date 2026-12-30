@@ -1,13 +1,21 @@
+import remarkGfm from "remark-gfm";
+import { Download } from "lucide-react";
 import React from "react";
 import ReactMarkdown from "react-markdown";
 
-export function FinalPlanCard({ finalResponse, query, userId, llmCalls, agentStates }) {
+export function FinalPlanCard({
+  finalResponse,
+  query,
+  userId,
+  llmCalls,
+  agentStates,
+}) {
   if (!finalResponse) return null;
 
   const handleDownload = () => {
     const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
     const filename = `travel_plan_${timestamp}.md`;
-    
+
     const fileContent = `# Travel Plan
 **Query:** ${query}
 **Generated:** ${new Date().toLocaleString()}
@@ -49,21 +57,33 @@ ${finalResponse}
   };
 
   return (
-    <div>
-      <div className="sec-head">
-        <span>🧠 Final Travel Plan</span>
-      </div>
-
-      <div className="final-card">
-        <ReactMarkdown>{finalResponse}</ReactMarkdown>
-      </div>
-
-      <div className="save-bar">
-        <span>📁 Plan Ready &amp; Synchronized to Database</span>
-        <button className="btn-download" onClick={handleDownload}>
-          ⬇️ Download Markdown Plan
+    <section className="result">
+      <div className="heading">
+        <h2>Your itinerary</h2>
+        <button className="btn-download primary" onClick={handleDownload}>
+          <Download />
+          Download plan
         </button>
       </div>
-    </div>
+      <p>{query}</p>
+      <div className="final-card">
+        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+          {finalResponse}
+        </ReactMarkdown>
+      </div>
+      <details>
+        <summary>Planning details · {llmCalls} AI calls</summary>
+        {[
+          ["Flight routes", agentStates.flight_agent],
+          ["Hotels", agentStates.hotel_agent],
+          ["Draft itinerary", agentStates.itinerary_agent],
+        ].map(([title, content]) => (
+          <div key={title}>
+            <h3>{title}</h3>
+            <div className="raw">{content}</div>
+          </div>
+        ))}
+      </details>
+    </section>
   );
 }

@@ -1,45 +1,53 @@
 import React from "react";
-
-const QUICK_PROMPTS = [
-  "7-day Japan under ₹2L",
-  "Paris trip for 5 days",
-  "Dubai weekend trip",
-  "Bali backpacking 10 days"
-];
-
+import { Sparkles, LoaderCircle } from "lucide-react";
 export function TripForm({ query, setQuery, onGenerate, loading }) {
   return (
-    <div className="input-card">
-      <div className="input-label">🗺️ Describe your trip</div>
-      
+    <section className="input-card">
+      <label htmlFor="trip">Describe your trip</label>
+      <textarea
+        className="query-textarea"
+        id="trip"
+        rows={3}
+        value={query}
+        disabled={loading}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="DEL to BOM for 3 days, ₹25,000 for two. We love street food and architecture."
+      />
       <div className="quick-pills">
-        {QUICK_PROMPTS.map((prompt, idx) => (
+        {[
+          "7-day Japan under ₹2L",
+          "Paris trip for 5 days",
+          "Dubai weekend trip",
+        ].map((q) => (
           <button
-            key={idx}
-            type="button"
+            key={q}
+            disabled={loading}
             className="quick-pill-btn"
-            onClick={() => setQuery(prompt)}
+            onClick={() => setQuery(q)}
           >
-            {prompt}
+            {q}
           </button>
         ))}
       </div>
-
-      <textarea
-        className="query-textarea"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="e.g. Plan a complete 7-day Japan trip including flights, hotels and sightseeing under ₹2 lakhs"
-        rows={3}
-      />
-
-      <button
-        className="btn-generate"
-        onClick={onGenerate}
-        disabled={loading || !query.trim()}
-      >
-        {loading ? "⏳ Multi-Agent Execution in Progress..." : "🚀 Generate My Travel Plan"}
-      </button>
-    </div>
+      <div className="submit-row">
+        <small>For flight routes, use airport codes like DEL to BOM.</small>
+        <button
+          className="btn-generate primary"
+          disabled={loading || !query.trim()}
+          onClick={onGenerate}
+        >
+          {loading ? (
+            <>
+              <LoaderCircle className="spin" />
+              Planning…
+            </>
+          ) : (
+            <>
+              <Sparkles /> Generate plan
+            </>
+          )}
+        </button>
+      </div>
+    </section>
   );
 }

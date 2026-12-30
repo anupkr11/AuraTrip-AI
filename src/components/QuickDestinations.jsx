@@ -1,22 +1,62 @@
-import React from "react";
-
-const DESTINATIONS = [
-  { name: "🇯🇵 Tokyo", img: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=300&q=70" },
-  { name: "🇫🇷 Paris", img: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=300&q=70" },
-  { name: "🇹🇭 Bangkok", img: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?w=300&q=70" },
-  { name: "🇮🇹 Rome", img: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=300&q=70" },
-  { name: "🇦🇪 Dubai", img: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=300&q=70" },
-];
-
-export function QuickDestinations({ onSelect }) {
+import React, { useState } from "react";
+import { ArrowUpRight, ArrowLeft, ArrowRight } from "lucide-react";
+export const places = [
+  ["Tokyo", "Japan", 5, "street food and gardens"],
+  ["Paris", "France", 4, "art and neighbourhood cafés"],
+  ["Rome", "Italy", 3, "ancient ruins and local markets"],
+  ["Bangkok", "Thailand", 5, "temples and street food"],
+  ["Dubai", "UAE", 4, "architecture and desert excursions"],
+  ["Positano", "Italy", 3, "coastal walks and local seafood"],
+].map(([city, country, days, theme]) => ({
+  city,
+  country,
+  photo: "/" + (city === "Positano" ? "positano" : city) + ".webp",
+  prompt: days + " days in " + city + ", " + country + " with " + theme,
+  days,
+}));
+export function Arrows({ move, label }) {
   return (
-    <div className="dest-row">
-      {DESTINATIONS.map((dest, idx) => (
-        <div key={idx} className="dest-card" onClick={() => onSelect(dest.name)}>
-          <img src={dest.img} alt={dest.name} />
-          <span>{dest.name}</span>
-        </div>
-      ))}
+    <div className="arrows">
+      <button aria-label={"Previous " + label} onClick={() => move(-1)}>
+        <ArrowLeft />
+      </button>
+      <button aria-label={"Next " + label} onClick={() => move(1)}>
+        <ArrowRight />
+      </button>
     </div>
+  );
+}
+export function QuickDestinations({ onSelect }) {
+  const [start, setStart] = useState(0);
+  return (
+    <section id="destinations" className="block">
+      <div className="heading">
+        <h2>Popular destinations</h2>
+        <Arrows
+          label="destinations"
+          move={(d) =>
+            setStart((start + d * 2 + places.length) % places.length)
+          }
+        />
+      </div>
+      <div className="dest-row" aria-live="polite">
+        {[...places, ...places].slice(start, start + 4).map((p) => (
+          <button
+            className="dest-card"
+            key={p.city}
+            onClick={() => onSelect(p.prompt)}
+          >
+            <img alt="" src={p.photo} />
+            <span className="round">
+              <ArrowUpRight size={17} />
+            </span>
+            <span className="caption">
+              <strong>{p.city}</strong>
+              {p.country} · {p.days} days
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

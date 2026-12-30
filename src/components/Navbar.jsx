@@ -1,38 +1,90 @@
-import React from "react";
-
-export function Navbar({ currentUser, ops, onToggle, onOpenAuth, onLogout }) {
+import React, { useState } from "react";
+import {
+  ArrowUpRight,
+  LogOut,
+  Menu,
+  X,
+  Map,
+  BriefcaseBusiness,
+} from "lucide-react";
+export function Navbar({ currentUser, ops, onToggle, onLogout, onOpenAuth }) {
+  const [open, setOpen] = useState(false);
   return (
-    <header className="navbar-container">
-      <div className="navbar-left">
-        <div className="navbar-logo">
-          <span className="logo-icon">✈️</span>
-          <span className="logo-text">AuraTrip AI</span>
-          <span className="stack-badge">MERN Stack</span>
-        </div>
-      </div>
-
-      {currentUser && <button className="ops-switch" onClick={onToggle}>{ops ? "Trip planner" : "Travel operations"}</button>}
-      <div className="navbar-right">
-        <div className="db-status-pill">
-          <span className="status-dot"></span>
-          MongoDB Atlas (`chats`)
-        </div>
-
-        {currentUser ? (
-          <div className="user-profile-badge">
-            <div className="avatar">{currentUser.username ? currentUser.username[0].toUpperCase() : "A"}</div>
-            <div className="user-info">
-              <span className="user-name">{currentUser.username || "Anup_user"}</span>
-              <span className="user-email">{currentUser.email || "MongoDB Authenticated"}</span>
+    <header
+      className="navbar-container"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setOpen(false);
+      }}
+    >
+      <div className="bar wrap">
+        <a
+          className="navbar-logo"
+          href="#top"
+          onClick={() => {
+            setOpen(false);
+            if (ops) onToggle();
+          }}
+        >
+          <img src="/mark.svg" alt="" width="37" height="37" />
+          AuraTrip AI
+        </a>
+        {!currentUser ? (
+          <>
+            <nav
+              id="site-links"
+              className={open ? "links open" : "links"}
+              onClick={() => setOpen(false)}
+            >
+              <a href="#destinations">Destinations</a>
+              <a href="#how-it-works">How it works</a>
+              <a href="#business">For teams</a>
+            </nav>
+            <div className="actions">
+              <button
+                className="btn-signin"
+                onClick={() => {
+                  setOpen(false);
+                  onOpenAuth();
+                }}
+              >
+                Sign in <ArrowUpRight size={17} />
+              </button>
+              <button
+                className="menu"
+                aria-label="Navigation"
+                aria-expanded={open}
+                aria-controls="site-links"
+                onClick={() => setOpen(!open)}
+              >
+                {open ? <X /> : <Menu />}
+              </button>
             </div>
-            <button className="btn-logout" onClick={onLogout} title="Sign Out">
-              Sign Out
-            </button>
-          </div>
+          </>
         ) : (
-          <button className="btn-signin" onClick={onOpenAuth}>
-            👤 Sign In / Register
-          </button>
+          <>
+            <nav className="switch">
+              <button aria-pressed={!ops} onClick={() => ops && onToggle()}>
+                <Map /> Trip planner
+              </button>
+              <button aria-pressed={ops} onClick={() => !ops && onToggle()}>
+                <BriefcaseBusiness />
+                Travel operations
+              </button>
+            </nav>
+            <div className="profile">
+              <span className="user-name" title={currentUser.username}>
+                {currentUser.username}
+              </span>
+              <button
+                className="btn-logout"
+                aria-label="Sign Out"
+                title="Sign Out"
+                onClick={onLogout}
+              >
+                <LogOut size={18} />
+              </button>
+            </div>
+          </>
         )}
       </div>
     </header>

@@ -9,6 +9,21 @@ export function AuthModal({ isOpen, onClose, onLoginSuccess }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const dialog = React.useRef(null);
+  React.useEffect(() => {
+    if (!isOpen) {
+      setPassword("");
+      setError("");
+      setIsLogin(true);
+      setUsername("");
+      setEmail("");
+      return;
+    }
+    const node = dialog.current;
+    node.showModal();
+    node.querySelector("input")?.focus();
+    return () => node.close();
+  }, [isOpen]);
   if (!isOpen) return null;
 
   const handleSubmit = async (e) => {
@@ -16,7 +31,9 @@ export function AuthModal({ isOpen, onClose, onLoginSuccess }) {
     setError("");
     setLoading(true);
 
-    const endpoint = isLogin ? `${API_BASE_URL}/api/auth/login` : `${API_BASE_URL}/api/auth/register`;
+    const endpoint = isLogin
+      ? `${API_BASE_URL}/api/auth/login`
+      : `${API_BASE_URL}/api/auth/register`;
     const body = isLogin
       ? { emailOrUsername: username || email, password }
       : { username, email, password };
@@ -48,61 +65,101 @@ export function AuthModal({ isOpen, onClose, onLoginSuccess }) {
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <dialog
+      className="modal-overlay"
+      ref={dialog}
+      aria-labelledby="auth-title"
+      onCancel={onClose}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onClose();
+        }
+      }}
+      onClick={onClose}
+    >
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-        <button className="modal-close" onClick={onClose}>✕</button>
-        
+        <button aria-label="Close" className="modal-close" onClick={onClose}>
+          ✕
+        </button>
+
         <div className="modal-header">
-          <div className="modal-badge">✦ MERN Stack Auth</div>
-          <h2>{isLogin ? "Welcome Back" : "Create Account"}</h2>
-          <p>{isLogin ? "Sign in to access your saved travel plans in MongoDB" : "Register to start saving your AI itineraries"}</p>
+          <img src="/mark.svg" width="43" alt="" />
+          <h2 id="auth-title">{isLogin ? "Welcome Back" : "Create Account"}</h2>
+          <p>
+            {isLogin
+              ? "Sign in to access your trips and team workspaces."
+              : "Save your itineraries and plan your next trip."}
+          </p>
         </div>
 
         <div className="auth-tabs">
           <button
             className={`auth-tab ${isLogin ? "active" : ""}`}
-            onClick={() => { setIsLogin(true); setError(""); }}
+            onClick={() => {
+              setUsername("");
+              setIsLogin(true);
+              setError("");
+            }}
           >
             Sign In
           </button>
           <button
             className={`auth-tab ${!isLogin ? "active" : ""}`}
-            onClick={() => { setIsLogin(false); setError(""); }}
+            onClick={() => {
+              setUsername("");
+              setIsLogin(false);
+              setError("");
+            }}
           >
             Register
           </button>
         </div>
 
-        {error && <div className="auth-error">{error}</div>}
+        {error && (
+          <div role="alert" className="auth-error">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="auth-form">
           {!isLogin && (
             <div className="form-group">
-              <label>Username</label>
+              <label htmlFor="username">Username</label>
               <input
+                id="username"
+                autoComplete="username"
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="e.g. Anup_user"
+                placeholder="Choose a username"
                 required
               />
             </div>
           )}
 
           <div className="form-group">
-            <label>{isLogin ? "Email or Username" : "Email Address"}</label>
+            <label htmlFor="identity">
+              {isLogin ? "Email or Username" : "Email Address"}
+            </label>
             <input
+              id="identity"
+              autoComplete={isLogin ? "username" : "email"}
               type={isLogin ? "text" : "email"}
               value={isLogin ? username : email}
-              onChange={(e) => isLogin ? setUsername(e.target.value) : setEmail(e.target.value)}
-              placeholder={isLogin ? "Anup_user or anup@example.com" : "anup@example.com"}
+              onChange={(e) =>
+                isLogin ? setUsername(e.target.value) : setEmail(e.target.value)
+              }
+              placeholder={isLogin ? "Username or email" : "you@example.com"}
               required
             />
           </div>
 
           <div className="form-group">
-            <label>Password</label>
+            <label htmlFor="password">Password</label>
             <input
+              id="password"
+              autoComplete={isLogin ? "current-password" : "new-password"}
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -112,10 +169,14 @@ export function AuthModal({ isOpen, onClose, onLoginSuccess }) {
           </div>
 
           <button type="submit" className="btn-auth-submit" disabled={loading}>
-            {loading ? "Processing..." : isLogin ? "Sign In to Account" : "Register Account"}
+            {loading
+              ? "Processing..."
+              : isLogin
+                ? "Sign In to Account"
+                : "Register Account"}
           </button>
         </form>
       </div>
-    </div>
+    </dialog>
   );
 }

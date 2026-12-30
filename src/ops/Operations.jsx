@@ -66,11 +66,23 @@ export default function Operations({ user }) {
   }
   return (
     <main className="ops">
-      <small>AURATRIP / BUSINESS TRAVEL</small>
+      <small>Business travel</small>
       <h1>Travel operations</h1>
-      <p>Pilot workspace · INR · No purchases or outbound notifications</p>
+      <p>
+        Review trips in INR. This pilot does not book travel or send
+        notifications.
+      </p>
       {error && <div role="alert">{error}</div>}
       <fieldset disabled={busy}>
+        {!list.length && !busy && (
+          <div className="welcome">
+            <h2>Create your first workspace</h2>
+            <p>
+              Start with your organization name. You can add teammates, set
+              spending limits and test a sample CSV inside.
+            </p>
+          </div>
+        )}
         <div className="line">
           {!!list.length && (
             <>
@@ -156,6 +168,9 @@ function Workspace({ office: o, save, call, run, user }) {
       {tab === "Activity" && staff && (
         <section>
           <h2>Recent activity</h2>
+          {!o.log.length && (
+            <p>Policy updates and trip decisions will appear here.</p>
+          )}
           {o.log.map((l, i) => (
             <article key={i}>
               {new Date(l.at).toLocaleString()} · {l.actor} · {l.event}
@@ -257,7 +272,7 @@ function Workspace({ office: o, save, call, run, user }) {
             )}
             {o.trips.map((t) => (
               <article key={t.id}>
-                <small>
+                <small className={t.status}>
                   {t.status} · policy v{t.version}
                 </small>
                 <h3>
@@ -304,6 +319,7 @@ function Workspace({ office: o, save, call, run, user }) {
                       <input
                         required
                         name="reason"
+                        aria-label="Decision reason"
                         placeholder="Decision reason"
                       />
                       <button>Record decision</button>
@@ -377,7 +393,10 @@ function Policy({ admin, o, save, call, run }) {
               />
             </label>
             <details>
-              <summary>{pages.length} pages · review before publishing</summary>
+              <summary>
+                {pages.length} {pages.length === 1 ? "page" : "pages"} · review
+                before publishing
+              </summary>
               {pages.map((p, i) => (
                 <p key={i}>
                   {i + 1}. {p}
@@ -405,7 +424,12 @@ function Policy({ admin, o, save, call, run }) {
             run(async () => setResult(await call("search", body))),
           )}
         >
-          <input required name="question" placeholder="Hotel allowance" />
+          <input
+            required
+            name="question"
+            aria-label="Search question"
+            placeholder="Hotel allowance"
+          />
           <label>
             <input type="checkbox" name="ai" /> Send question & excerpts to Groq
           </label>
@@ -436,8 +460,13 @@ function Policy({ admin, o, save, call, run }) {
             className="line"
             onSubmit={form((body) => save("member", body))}
           >
-            <input required name="username" placeholder="Registered username" />
-            <select name="access">
+            <input
+              required
+              name="username"
+              aria-label="Registered username"
+              placeholder="Registered username"
+            />
+            <select aria-label="Workspace role" name="access">
               <option>employee</option>
               <option>manager</option>
             </select>

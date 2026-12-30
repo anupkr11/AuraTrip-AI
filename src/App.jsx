@@ -8,12 +8,13 @@ import { Hero } from "./components/Hero";
 import { QuickDestinations } from "./components/QuickDestinations";
 import { TripForm } from "./components/TripForm";
 import { AgentProgress } from "./components/AgentProgress";
-import { MetricsDashboard } from "./components/MetricsDashboard";
 import { FinalPlanCard } from "./components/FinalPlanCard";
 
 import Operations from "./ops/Operations";
 
 export default function App() {
+  const [teamLogin, setTeamLogin] = useState(false);
+  const [planQuery, setPlanQuery] = useState("");
   const [ops, setOps] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [userId, setUserId] = useState("");
@@ -21,7 +22,6 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [planError, setPlanError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [activeAgent, setActiveAgent] = useState(null);
   const [history, setHistory] = useState([]);
   const [agentStates, setAgentStates] = useState({
     flight_agent: "",
@@ -67,9 +67,14 @@ export default function App() {
     const token = localStorage.getItem("travel_user_token");
     if (!userId || !token) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/api/history`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(`${API_BASE_URL}/api/history`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (token !== localStorage.getItem("travel_user_token")) return;
-      if (res.status === 401) { handleLogout(); return; }
+      if (res.status === 401) {
+        handleLogout();
+        return;
+      }
       const data = await res.json();
       if (data.success && token === localStorage.getItem("travel_user_token")) {
         setHistory(data.history || []);
@@ -85,7 +90,6 @@ export default function App() {
     setPlanError("");
     setLoading(false);
     setIsFinished(false);
-    setActiveAgent(null);
     setQuery("");
     setOps(false);
     setCurrentUser(null);
@@ -107,6 +111,7 @@ export default function App() {
     const token = localStorage.getItem("travel_user_token");
     const active = () => token === localStorage.getItem("travel_user_token");
     setLoading(true);
+    setPlanQuery(query);
     setIsFinished(false);
     setFinalResponse("");
     setLlmCalls(0);
@@ -128,7 +133,10 @@ export default function App() {
       });
 
       if (!active()) return;
-      if (response.status === 401) { handleLogout(); return; }
+      if (response.status === 401) {
+        handleLogout();
+        return;
+      }
       if (!response.ok) throw new Error("Trip request failed");
       if (!response.body) {
         throw new Error("ReadableStream not supported.");
@@ -140,7 +148,10 @@ export default function App() {
 
       while (true) {
         const { value, done } = await reader.read();
-        if (!active()) { await reader.cancel(); return; }
+        if (!active()) {
+          await reader.cancel();
+          return;
+        }
         if (done) break;
 
         buffer += decoder.decode(value, { stream: true });
@@ -155,20 +166,34 @@ export default function App() {
             const eventType = eventMatch[1].trim();
             const payload = JSON.parse(dataMatch[1].trim());
 
-            if (eventType === "error") { setPlanError("Trip generation failed. Try again."); return; }
+            if (eventType === "error") {
+              setPlanError("Trip generation failed. Try again.");
+              return;
+            }
             if (eventType === "update") {
               const { agentName, state } = payload;
-              setActiveAgent(agentName);
               setLlmCalls(state.llmCalls || 0);
 
               if (agentName === "flight_agent") {
-                setAgentStates((prev) => ({ ...prev, flight_agent: state.flightResults }));
+                setAgentStates((prev) => ({
+                  ...prev,
+                  flight_agent: state.flightResults,
+                }));
               } else if (agentName === "hotel_agent") {
-                setAgentStates((prev) => ({ ...prev, hotel_agent: state.hotelResults }));
+                setAgentStates((prev) => ({
+                  ...prev,
+                  hotel_agent: state.hotelResults,
+                }));
               } else if (agentName === "itinerary_agent") {
-                setAgentStates((prev) => ({ ...prev, itinerary_agent: state.itinerary }));
+                setAgentStates((prev) => ({
+                  ...prev,
+                  itinerary_agent: state.itinerary,
+                }));
               } else if (agentName === "final_agent") {
-                setAgentStates((prev) => ({ ...prev, final_agent: state.finalResponse }));
+                setAgentStates((prev) => ({
+                  ...prev,
+                  final_agent: state.finalResponse,
+                }));
                 setFinalResponse(state.finalResponse);
               }
             } else if (eventType === "complete") {
@@ -176,7 +201,6 @@ export default function App() {
               setFinalResponse(finalState.finalResponse);
               setLlmCalls(finalState.llmCalls);
               setIsFinished(true);
-              setActiveAgent(null);
             }
           }
         }
@@ -195,7 +219,10 @@ export default function App() {
         });
         const data = await res.json();
         if (!active()) return;
-        if (res.status === 401) { handleLogout(); return; }
+        if (res.status === 401) {
+          handleLogout();
+          return;
+        }
         if (!data.success) throw new Error("Planner unavailable");
         if (data.success) {
           const st = data.data;
@@ -216,18 +243,44 @@ export default function App() {
     } finally {
       if (active()) {
         setLoading(false);
-        setActiveAgent(null);
         fetchHistory();
       }
     }
   };
 
+  function openTrip(t) {
+    setQuery(t?.userQuery || "");
+    setPlanQuery(t?.userQuery || "");
+    setPlanError("");
+    setIsFinished(!!t);
+    setFinalResponse(t?.finalResponse || "");
+    setLlmCalls(t?.llmCalls || 0);
+    setAgentStates({
+      flight_agent: t?.flightResults || "",
+      hotel_agent: t?.hotelResults || "",
+      itinerary_agent: t?.itinerary || "",
+      final_agent: t?.finalResponse || "",
+    });
+    requestAnimationFrame(() =>
+      document
+        .querySelector(t ? ".result" : ".query-textarea")
+        ?.scrollIntoView({ block: "start" }),
+    );
+  }
+  function login(team = false) {
+    setTeamLogin(team === true);
+    setIsAuthOpen(true);
+  }
   return (
-    <div style={{ minHeight: "100vh", backgroundColor: "var(--bg-primary)" }}>
+    <div id="top">
       <Navbar
         currentUser={currentUser}
-        onOpenAuth={() => setIsAuthOpen(true)}
-        ops={ops} onToggle={() => setOps(!ops)}
+        onOpenAuth={login}
+        ops={ops}
+        onToggle={() => {
+          setOps(!ops);
+          window.scrollTo(0, 0);
+        }}
         onLogout={handleLogout}
       />
 
@@ -235,19 +288,22 @@ export default function App() {
         isOpen={isAuthOpen}
         onClose={() => setIsAuthOpen(false)}
         onLoginSuccess={(user) => {
+          setOps(teamLogin);
+          window.scrollTo(0, 0);
           setCurrentUser(user);
           setUserId(user.username);
         }}
       />
 
       {!currentUser ? (
-        <LandingPage onOpenAuth={() => setIsAuthOpen(true)} />
-      ) : ops ? <Operations user={currentUser} /> : (
-        <div className="app-container">
-          <Sidebar userId={userId} history={history} />
+        <LandingPage query={query} setQuery={setQuery} onOpenAuth={login} />
+      ) : ops ? (
+        <Operations user={currentUser} />
+      ) : (
+        <div className="app-container wrap">
+          <Sidebar history={history} loading={loading} openTrip={openTrip} />
           <main className="main-content">
             <Hero />
-            <QuickDestinations onSelect={(dest) => setQuery(`Trip to ${dest}`)} />
             <TripForm
               query={query}
               setQuery={setQuery}
@@ -257,16 +313,23 @@ export default function App() {
             {planError && <p role="alert">{planError}</p>}
             {(loading || isFinished || agentStates.flight_agent) && (
               <>
-                <AgentProgress agentStates={agentStates} activeAgent={activeAgent} />
-                <MetricsDashboard llmCalls={llmCalls} isFinished={isFinished} />
+                <AgentProgress agentStates={agentStates} loading={loading} />
                 <FinalPlanCard
                   finalResponse={finalResponse}
-                  query={query}
+                  query={planQuery}
                   userId={userId}
                   llmCalls={llmCalls}
                   agentStates={agentStates}
                 />
               </>
+            )}
+            {!loading && !finalResponse && (
+              <QuickDestinations
+                onSelect={(q) => {
+                  setQuery(q);
+                  document.querySelector(".query-textarea")?.focus();
+                }}
+              />
             )}
           </main>
         </div>

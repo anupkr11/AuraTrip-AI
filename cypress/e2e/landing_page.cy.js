@@ -1,39 +1,50 @@
-describe("AuraTrip AI - Landing Page E2E Tests", () => {
-  beforeEach(() => {
-    // Clear localStorage to ensure guest view
-    cy.clearLocalStorage();
-    cy.visit("/");
-  });
-
-  it("should render the Landing Page header, title, and CTA buttons", () => {
-    cy.get(".navbar-logo").should("contain.text", "AuraTrip AI");
-    cy.get(".landing-badge").should("contain.text", "Autonomous Multi-Agent MERN AI System");
-    cy.get(".landing-title").should("contain.text", "Plan Your Dream Trip in Seconds");
-    cy.get(".btn-hero-primary").should("be.visible").and("contain.text", "Launch AI Travel Planner");
-  });
-
-  it("should display modern tech stack chips", () => {
-    cy.get(".tech-banner").should("exist");
-    cy.get(".tech-chips-row").within(() => {
-      cy.contains("Groq GPT-OSS 20B").should("be.visible");
-      cy.contains("LangGraph JS").should("be.visible");
-      cy.contains("MongoDB Atlas").should("be.visible");
-      cy.contains("React.js (Vite)").should("be.visible");
+describe("Trip discovery", () => {
+  beforeEach(() => cy.visit("/"));
+  it("keeps the trip idea across sign-in", () => {
+    const headers = {
+      "access-control-allow-origin": "*",
+      "access-control-allow-headers": "content-type,authorization",
+      "access-control-allow-methods": "GET,POST",
+    };
+    cy.intercept("OPTIONS", "**/api/**", { statusCode: 204, headers });
+    cy.intercept("POST", "**/api/auth/login", {
+      headers,
+      body: { success: true, user: { username: "traveller", token: "demo" } },
+    }).as("login");
+    cy.intercept("GET", "**/api/history", {
+      body: { success: true, history: [] },
     });
+    cy.get(".prompt input").type("3 nights in Goa");
+    cy.get(".btn-hero-primary").click();
+    cy.get("#identity").type("traveller");
+    cy.get("#password").type("demo");
+    cy.get(".btn-auth-submit").click();
+    cy.wait("@login");
+    cy.get(".auth-error").should("not.exist");
+    cy.get(".query-textarea").should("have.value", "3 nights in Goa");
   });
-
-  it("should display 4-Agent Pipeline feature cards", () => {
-    cy.get(".feature-grid").within(() => {
-      cy.contains("1. Flight Search Agent").should("be.visible");
-      cy.contains("2. Hotel Search Agent").should("be.visible");
-      cy.contains("3. Itinerary Planner Agent").should("be.visible");
-      cy.contains("4. Final Synthesis Agent").should("be.visible");
-    });
-  });
-
-  it("should open Auth Modal when clicking Sign In / Launch button", () => {
-    cy.get(".btn-hero-primary").first().click();
+  it("cycles scenes and destination cards", () => {
+    cy.get('[aria-label="Next scene"]').click();
+    cy.get(".location").should("contain", "Tokyo");
+    cy.get('[aria-label="Next destinations"]').click();
+    cy.get(".dest-card").first().should("contain", "Rome").click();
     cy.get(".modal-overlay").should("be.visible");
-    cy.get(".modal-header").should("contain.text", "Welcome Back");
+    cy.get("#identity").type("{esc}");
+    cy.get(".modal-overlay").should("not.exist");
+  });
+  it("fits a narrow viewport and exposes mobile navigation", () => {
+    cy.viewport(360, 800);
+    cy.get(".menu").click();
+    cy.get(".links a").first().click();
+    cy.get(".feature-grid article").should("have.length", 4);
+    cy.document().then((d) =>
+      expect(d.documentElement.scrollWidth).to.equal(
+        d.documentElement.clientWidth,
+      ),
+    );
+  });
+  it("opens sign-in for team workspaces", () => {
+    cy.get("#business button").click();
+    cy.get(".modal-header").should("contain", "Welcome Back");
   });
 });
