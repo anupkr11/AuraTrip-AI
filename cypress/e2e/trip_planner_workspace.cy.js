@@ -1,5 +1,6 @@
 describe("AuraTrip AI - Workspace & Trip Planner E2E Tests", () => {
   beforeEach(() => {
+    cy.intercept("GET", "**/api/history", {body:{success:true,history:[]}});
     // Inject authenticated user into localStorage before loading page
     cy.visit("/", {
       onBeforeLoad(win) {

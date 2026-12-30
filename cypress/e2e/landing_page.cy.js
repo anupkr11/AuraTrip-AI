@@ -15,7 +15,7 @@ describe("AuraTrip AI - Landing Page E2E Tests", () => {
   it("should display modern tech stack chips", () => {
     cy.get(".tech-banner").should("exist");
     cy.get(".tech-chips-row").within(() => {
-      cy.contains("Groq LLaMA 3.3 70B").should("be.visible");
+      cy.contains("Groq GPT-OSS 20B").should("be.visible");
       cy.contains("LangGraph JS").should("be.visible");
       cy.contains("MongoDB Atlas").should("be.visible");
       cy.contains("React.js (Vite)").should("be.visible");

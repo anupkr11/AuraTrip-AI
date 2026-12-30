@@ -1,9 +1,9 @@
 import React from "react";
 
-export function Sidebar({ userId, setUserId, history }) {
+export function Sidebar({ userId, history }) {
   const techStack = [
     "🔗 LangGraph JS",
-    "🧠 Groq · LLaMA 3.3 70B",
+    "🧠 Groq · GPT-OSS 20B",
     "🍃 MongoDB / Express",
     "⚛️ React.js (Vite)",
     "🔍 Tavily Search",
@@ -31,7 +31,7 @@ export function Sidebar({ userId, setUserId, history }) {
           type="text"
           className="sidebar-input"
           value={userId}
-          onChange={(e) => setUserId(e.target.value)}
+          readOnly
           placeholder="e.g. Anup_user"
         />
       </div>

@@ -19,6 +19,7 @@ export default function App() {
   const [userId, setUserId] = useState("");
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [planError, setPlanError] = useState("");
   const [loading, setLoading] = useState(false);
   const [activeAgent, setActiveAgent] = useState(null);
   const [history, setHistory] = useState([]);
@@ -63,11 +64,14 @@ export default function App() {
   }, [userId]);
 
   const fetchHistory = async () => {
-    if (!userId) return;
+    const token = localStorage.getItem("travel_user_token");
+    if (!userId || !token) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/api/history?userId=${userId}`);
+      const res = await fetch(`${API_BASE_URL}/api/history`, { headers: { Authorization: `Bearer ${token}` } });
+      if (token !== localStorage.getItem("travel_user_token")) return;
+      if (res.status === 401) { handleLogout(); return; }
       const data = await res.json();
-      if (data.success) {
+      if (data.success && token === localStorage.getItem("travel_user_token")) {
         setHistory(data.history || []);
       }
     } catch (err) {
@@ -78,6 +82,11 @@ export default function App() {
   const handleLogout = () => {
     localStorage.removeItem("travel_user_token");
     localStorage.removeItem("travel_user");
+    setPlanError("");
+    setLoading(false);
+    setIsFinished(false);
+    setActiveAgent(null);
+    setQuery("");
     setOps(false);
     setCurrentUser(null);
     setUserId("");
@@ -94,6 +103,9 @@ export default function App() {
   const handleGenerate = async () => {
     if (!query.trim() || !userId) return;
 
+    setPlanError("");
+    const token = localStorage.getItem("travel_user_token");
+    const active = () => token === localStorage.getItem("travel_user_token");
     setLoading(true);
     setIsFinished(false);
     setFinalResponse("");
@@ -106,16 +118,18 @@ export default function App() {
     });
 
     try {
-      const token = localStorage.getItem("travel_user_token");
       const headers = { "Content-Type": "application/json" };
       if (token) headers["Authorization"] = `Bearer ${token}`;
 
       const response = await fetch(`${API_BASE_URL}/api/plan-trip/stream`, {
         method: "POST",
         headers,
-        body: JSON.stringify({ userQuery: query, userId }),
+        body: JSON.stringify({ userQuery: query }),
       });
 
+      if (!active()) return;
+      if (response.status === 401) { handleLogout(); return; }
+      if (!response.ok) throw new Error("Trip request failed");
       if (!response.body) {
         throw new Error("ReadableStream not supported.");
       }
@@ -126,6 +140,7 @@ export default function App() {
 
       while (true) {
         const { value, done } = await reader.read();
+        if (!active()) { await reader.cancel(); return; }
         if (done) break;
 
         buffer += decoder.decode(value, { stream: true });
@@ -140,6 +155,7 @@ export default function App() {
             const eventType = eventMatch[1].trim();
             const payload = JSON.parse(dataMatch[1].trim());
 
+            if (eventType === "error") { setPlanError("Trip generation failed. Try again."); return; }
             if (eventType === "update") {
               const { agentName, state } = payload;
               setActiveAgent(agentName);
@@ -166,18 +182,21 @@ export default function App() {
         }
       }
     } catch (error) {
+      if (!active()) return;
       console.warn("Streaming fallback to standard API:", error.message);
       try {
-        const token = localStorage.getItem("travel_user_token");
         const headers = { "Content-Type": "application/json" };
         if (token) headers["Authorization"] = `Bearer ${token}`;
 
         const res = await fetch(`${API_BASE_URL}/api/plan-trip`, {
           method: "POST",
           headers,
-          body: JSON.stringify({ userQuery: query, userId }),
+          body: JSON.stringify({ userQuery: query }),
         });
         const data = await res.json();
+        if (!active()) return;
+        if (res.status === 401) { handleLogout(); return; }
+        if (!data.success) throw new Error("Planner unavailable");
         if (data.success) {
           const st = data.data;
           setAgentStates({
@@ -191,12 +210,15 @@ export default function App() {
           setIsFinished(true);
         }
       } catch (fallbackErr) {
+        if (active()) setPlanError("Trip generation failed. Try again.");
         console.error("Error generating travel plan:", fallbackErr);
       }
     } finally {
-      setLoading(false);
-      setActiveAgent(null);
-      fetchHistory();
+      if (active()) {
+        setLoading(false);
+        setActiveAgent(null);
+        fetchHistory();
+      }
     }
   };
 
@@ -222,7 +244,7 @@ export default function App() {
         <LandingPage onOpenAuth={() => setIsAuthOpen(true)} />
       ) : ops ? <Operations user={currentUser} /> : (
         <div className="app-container">
-          <Sidebar userId={userId} setUserId={setUserId} history={history} />
+          <Sidebar userId={userId} history={history} />
           <main className="main-content">
             <Hero />
             <QuickDestinations onSelect={(dest) => setQuery(`Trip to ${dest}`)} />
@@ -232,6 +254,7 @@ export default function App() {
               onGenerate={handleGenerate}
               loading={loading}
             />
+            {planError && <p role="alert">{planError}</p>}
             {(loading || isFinished || agentStates.flight_agent) && (
               <>
                 <AgentProgress agentStates={agentStates} activeAgent={activeAgent} />

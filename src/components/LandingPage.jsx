@@ -17,7 +17,7 @@ export function LandingPage({ onOpenAuth }) {
     {
       icon: "🗓️",
       title: "3. Itinerary Planner Agent",
-      desc: "Drafts comprehensive day-by-day sight-seeing activities, dining spots, and hidden local gems powered by Groq LLaMA 3.3 70B.",
+      desc: "Drafts comprehensive day-by-day sight-seeing activities, dining spots, and hidden local gems powered by Groq GPT-OSS 20B.",
       color: "#2ecc71"
     },
     {
@@ -63,7 +63,7 @@ export function LandingPage({ onOpenAuth }) {
       <div className="tech-banner">
         <span>POWERED BY MODERN TECH STACK</span>
         <div className="tech-chips-row">
-          <span className="tech-pill">🧠 Groq LLaMA 3.3 70B</span>
+          <span className="tech-pill">🧠 Groq GPT-OSS 20B</span>
           <span className="tech-pill">🔗 LangGraph JS</span>
           <span className="tech-pill">🍃 MongoDB Atlas</span>
           <span className="tech-pill">⚛️ React.js (Vite)</span>

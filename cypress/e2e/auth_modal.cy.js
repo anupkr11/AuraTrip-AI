@@ -1,5 +1,6 @@
 describe("AuraTrip AI - Auth Modal E2E Tests", () => {
   beforeEach(() => {
+    cy.intercept("GET", "**/api/history", {body:{success:true,history:[]}});
     cy.clearLocalStorage();
     cy.visit("/");
     cy.get(".btn-signin").click();
