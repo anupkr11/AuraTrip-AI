@@ -3,17 +3,19 @@ on: [push, pull_request]
 jobs:
   browser:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       VITE_API_URL: http://127.0.0.1:5319
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
-      - uses: cypress-io/github-action@v6
-        with:
-          build: npm run build
-          start: npm run dev -- --host 127.0.0.1
-          wait-on: http://127.0.0.1:3000
-          config: baseUrl=http://127.0.0.1:3000
+      - run: npm ci
+      - run: npm run build
+      - name: Test the production build
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 3000 --strictPort &
+          curl --retry 10 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:3000/
+          npm run cy:run -- --config baseUrl=http://127.0.0.1:3000
