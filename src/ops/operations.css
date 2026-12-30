@@ -1,0 +1,154 @@
+.ops {
+  max-width: 1120px;
+  margin: auto;
+  padding: 3rem 5% 6rem;
+  color: #edf4ff;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.ops fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+}
+.ops h1 {
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  letter-spacing: -0.04em;
+}
+.ops h2 {
+  font-size: 1.22rem;
+}
+.ops small,
+.ops a {
+  color: #80dacf;
+  letter-spacing: 0.06em;
+}
+.ops small {
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.ops p,
+.ops label,
+.ops details {
+  color: #aec0d7;
+  font-size: 0.91rem;
+  margin: 0.55rem 0;
+}
+.ops section,
+.ops article {
+  background: #101c2b;
+  border: 1px solid #273950;
+  border-radius: 16px;
+  padding: 1.35rem;
+  margin: 0.9rem 0;
+}
+.ops article {
+  background: #142338;
+  padding: 1rem;
+  font-size: 0.9rem;
+}
+.ops .stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.75rem;
+}
+.ops strong {
+  display: block;
+  font-size: 1.55rem;
+  color: #fff;
+}
+.ops .line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin: 0.85rem 0;
+}
+.ops form.line,
+.ops form .line {
+  align-items: flex-end;
+}
+.ops label {
+  display: block;
+  margin: 0;
+  max-width: 100%;
+}
+.ops input,
+.ops button,
+.ops select,
+.ops-switch {
+  border: 1px solid #365171;
+  border-radius: 9px;
+  padding: 0.72rem 0.85rem;
+  background: #0a1524;
+  color: #edf4ff;
+  font: inherit;
+  font-size: 0.89rem;
+  max-width: 100%;
+}
+.ops input:not([type="checkbox"]),
+.ops label select {
+  display: block;
+}
+.ops input[type="number"] {
+  width: 9rem;
+}
+.ops input[type="file"] {
+  max-width: 100%;
+  width: 16rem;
+}
+.ops button,
+.ops-switch,
+.ops summary {
+  cursor: pointer;
+}
+.ops button:hover,
+.ops button[aria-pressed="true"],
+.ops-switch {
+  background: #203e66;
+  color: #cbe5ff;
+}
+.ops button.primary {
+  background: #7ce2cf;
+  color: #092029;
+  font-weight: 700;
+}
+.ops [role="alert"] {
+  background: #542c30;
+  color: #ffe2db;
+  padding: 0.8rem;
+  position: sticky;
+  top: 85px;
+  z-index: 2;
+}
+.ops .results {
+  max-height: 440px;
+  overflow: auto;
+}
+@media (max-width: 750px) {
+  .navbar-container:has(.ops-switch) {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.65rem;
+  }
+  .navbar-container:has(.ops-switch) .db-status-pill,
+  .navbar-container:has(.ops-switch) .stack-badge {
+    display: none;
+  }
+  .ops {
+    padding-top: 1rem;
+  }
+  .ops .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ops .stats article {
+    margin: 0;
+    padding: 0.6rem;
+  }
+  .ops strong {
+    font-size: 1.1rem;
+  }
+  .ops section {
+    padding: 0.85rem;
+  }
+}

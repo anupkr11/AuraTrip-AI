@@ -1,6 +1,6 @@
 import React from "react";
 
-export function Navbar({ currentUser, onOpenAuth, onLogout }) {
+export function Navbar({ currentUser, ops, onToggle, onOpenAuth, onLogout }) {
   return (
     <header className="navbar-container">
       <div className="navbar-left">
@@ -11,6 +11,7 @@ export function Navbar({ currentUser, onOpenAuth, onLogout }) {
         </div>
       </div>
 
+      {currentUser && <button className="ops-switch" onClick={onToggle}>{ops ? "Trip planner" : "Travel operations"}</button>}
       <div className="navbar-right">
         <div className="db-status-pill">
           <span className="status-dot"></span>

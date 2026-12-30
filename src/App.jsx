@@ -11,7 +11,10 @@ import { AgentProgress } from "./components/AgentProgress";
 import { MetricsDashboard } from "./components/MetricsDashboard";
 import { FinalPlanCard } from "./components/FinalPlanCard";
 
+import Operations from "./ops/Operations";
+
 export default function App() {
+  const [ops, setOps] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [userId, setUserId] = useState("");
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -75,6 +78,7 @@ export default function App() {
   const handleLogout = () => {
     localStorage.removeItem("travel_user_token");
     localStorage.removeItem("travel_user");
+    setOps(false);
     setCurrentUser(null);
     setUserId("");
     setHistory([]);
@@ -201,6 +205,7 @@ export default function App() {
       <Navbar
         currentUser={currentUser}
         onOpenAuth={() => setIsAuthOpen(true)}
+        ops={ops} onToggle={() => setOps(!ops)}
         onLogout={handleLogout}
       />
 
@@ -215,7 +220,7 @@ export default function App() {
 
       {!currentUser ? (
         <LandingPage onOpenAuth={() => setIsAuthOpen(true)} />
-      ) : (
+      ) : ops ? <Operations user={currentUser} /> : (
         <div className="app-container">
           <Sidebar userId={userId} setUserId={setUserId} history={history} />
           <main className="main-content">
